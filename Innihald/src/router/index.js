@@ -22,7 +22,8 @@ const router = createRouter({
     // Gamla About má vera eða fjarlægja
     { path: '/about', name: 'about', component: () => import('../views/AboutView.vue') },
 
-
+    // 404 (cath all)
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('../views/NotFoundView.vue') },
   ],
 })
 
