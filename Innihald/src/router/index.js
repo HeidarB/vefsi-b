@@ -16,7 +16,9 @@ const router = createRouter({
     { path: '/recommended', name: 'recommended', component: () => import('../views/RecommendedView.vue') },
 
     // Vörur
-    { path: '/product/:id', name: 'product',     component: () => import('../views/ProductView.vue'), props: true },
+    { 
+      path: '/product/:id', name: 'product',     component: () => import('../views/ProductView.vue'), 
+      props: true, meta: { hideNav: true }  }, // Sýna ekki navigation bar á vöru síðu
     { path: '/add-product', name: 'add-product', component: () => import('../views/AddProductView.vue') },
 
     // Gamla About má vera eða fjarlægja
