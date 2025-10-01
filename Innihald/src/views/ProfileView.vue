@@ -1,12 +1,12 @@
 <template>
   <section class="profile-page">
-    <!-- Haus -->
+    
     <header class="profile-header">
       <div class="avatar">PFP</div>
       <h1 class="title">Nafn á user</h1>
     </header>
 
-    <!-- Grunnupplýsingar -->
+   
     <div class="card">
       <h2>Grunnupplýsingar</h2>
       <ul class="info">
@@ -17,9 +17,10 @@
       </ul>
     </div>
 
-    <!-- Stillingar -->
+    
     <div class="card">
       <h2>Stillingar</h2>
+      <button class="btn">ofnæmi</button>
       <button class="btn">Breyta lykilorði</button>
       <button class="btn">Tungumál</button>
     </div>
