@@ -81,17 +81,20 @@ const ocrText = ref('')
 const ocrLoading = ref(false)
 const ocrStatus = ref(null)
 
-const worker = createWorker({
-  logger: m => (ocrStatus.value = m)
-})
-
+/* Ef þú vilt keyra OFFLINE:
+   1) settu isl.traineddata (og eng.traineddata ef þarf) í /public/tessdata
+   2) afkommentaðu langPath hér að neðan og stilltu á '/tessdata' */
+// const worker = await createWorker({ logger: m => (ocrStatus.value = m), langPath: '/tessdata' })
+let worker = null
 let currentLang = ''
 
 async function ensureWorker(langCode) {
-  if (!worker._loaded) {
-    await worker.load()
-    worker._loaded = true
+  if (!worker) {
+    worker = await createWorker({
+      logger: m => (ocrStatus.value = m)
+    })
   }
+  
   if (currentLang !== langCode) {
     await worker.loadLanguage(langCode)
     await worker.initialize(langCode, OEM.LSTM_ONLY)
