@@ -24,7 +24,7 @@
             <span class="calories">{{ formatCalories(featuredProduct.calories) }}</span>
             <span class="protein">{{ featuredProduct.protein }}g protein</span>
           </div>
-          <button class="btn btn-primary featured-btn">View Product</button>
+          <button class="btn btn-primary featured-btn" @click="viewProduct(featuredProduct.id)">View Product</button>
         </div>
       </div>
 
@@ -66,6 +66,7 @@
             v-for="category in suggestedCategories" 
             :key="category.id"
             class="category-card"
+            @click="viewCategory(category)"
           >
             <div class="category-icon">{{ category.icon }}</div>
             <h3 class="category-name">{{ category.name }}</h3>
@@ -261,6 +262,14 @@ const formatNutrition = (protein, fat, carbs) => {
 
 const viewProduct = (productId) => {
   router.push(`/product/${productId}`)
+}
+
+const viewCategory = (category) => {
+  // Navigate to search with category filter
+  router.push({
+    path: '/search',
+    query: { category: category.name.toLowerCase().replace(' ', '_') }
+  })
 }
 
 onMounted(() => {
@@ -479,6 +488,7 @@ onMounted(() => {
 
 .category-card {
   background: var(--color-background-soft);
+  border: 1px solid var(--color-border-light);
   border-radius: var(--radius-lg);
   padding: 1.5rem;
   text-align: center;
@@ -488,6 +498,7 @@ onMounted(() => {
 }
 
 .category-card:hover {
+  background: var(--color-background-mute);
   transform: translateY(-2px);
   box-shadow: var(--shadow-md);
 }
