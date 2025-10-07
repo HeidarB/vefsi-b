@@ -30,7 +30,7 @@
       <p class="villa" v-if="villa">{{ villa }}</p>
     </div>
 
-    <!-- Tekin mynd + OCR niðurstaða -->
+   
     <div v-else class="rammi">
       <img :src="myndDataUrl" alt="Tekin mynd" class="mynd" />
 
