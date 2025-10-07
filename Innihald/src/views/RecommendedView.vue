@@ -17,13 +17,12 @@
       <!-- Featured Recommendation -->
       <div v-if="featuredProduct" class="featured-card">
         <div class="featured-badge">Top Pick</div>
-        <img :src="featuredProduct.image" :alt="featuredProduct.name" class="featured-image">
         <div class="featured-content">
           <h3 class="featured-title">{{ featuredProduct.name }}</h3>
           <p class="featured-description">{{ featuredProduct.description }}</p>
           <div class="featured-meta">
-            <span class="price">{{ formatPrice(featuredProduct.price) }}</span>
-            <span class="rating">⭐ {{ featuredProduct.rating }}</span>
+            <span class="calories">{{ formatCalories(featuredProduct.calories) }}</span>
+            <span class="protein">{{ featuredProduct.protein }}g protein</span>
           </div>
           <button class="btn btn-primary featured-btn">View Product</button>
         </div>
@@ -39,16 +38,20 @@
             class="product-card"
             @click="viewProduct(product.id)"
           >
-            <img :src="product.image" :alt="product.name" class="product-image">
             <div class="product-content">
               <h3 class="product-title">{{ product.name }}</h3>
-              <p class="product-brand">{{ product.brand }}</p>
+              <p class="product-serving">{{ product.serving }}</p>
               <div class="product-meta">
-                <span class="product-price">{{ formatPrice(product.price) }}</span>
-                <span class="product-rating">⭐ {{ product.rating }}</span>
+                <span class="product-calories">{{ formatCalories(product.calories) }}</span>
+                <span class="product-nutrition">{{ formatNutrition(product.protein, product.fat, product.carbs) }}</span>
               </div>
               <div class="recommendation-reason">
                 <span class="reason-tag">{{ product.recommendationReason }}</span>
+              </div>
+              <div v-if="product.allergens && product.allergens.length > 0" class="allergens">
+                <span class="allergen-tag" v-for="allergen in product.allergens" :key="allergen">
+                  {{ allergen }}
+                </span>
               </div>
             </div>
           </div>
@@ -85,6 +88,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { supabase } from '@/lib/supabaseClient'
 
 const router = useRouter()
 const loading = ref(true)
@@ -92,85 +96,167 @@ const featuredProduct = ref(null)
 const recommendedProducts = ref([])
 const suggestedCategories = ref([])
 
-// Mock data - replace with Supabase/SQL queries later
-const mockFeaturedProduct = {
-  id: 1,
-  name: "Organic Almond Milk",
-  description: "Based on your preference for organic dairy alternatives",
-  price: 4.99,
-  rating: 4.8,
-  image: "https://via.placeholder.com/400x300?text=Almond+Milk"
-}
-
-const mockRecommendedProducts = [
-  {
-    id: 2,
-    name: "Gluten-Free Bread",
-    brand: "Nature's Own",
-    price: 5.49,
-    rating: 4.6,
-    image: "https://via.placeholder.com/300x200?text=Bread",
-    recommendationReason: "Gluten-free preference"
-  },
-  {
-    id: 3,
-    name: "Organic Quinoa",
-    brand: "Ancient Harvest",
-    price: 7.99,
-    rating: 4.7,
-    image: "https://via.placeholder.com/300x200?text=Quinoa",
-    recommendationReason: "Healthy grains"
-  },
-  {
-    id: 4,
-    name: "Plant-Based Protein",
-    brand: "Garden of Life",
-    price: 29.99,
-    rating: 4.5,
-    image: "https://via.placeholder.com/300x200?text=Protein",
-    recommendationReason: "Fitness goals"
-  },
-  {
-    id: 5,
-    name: "Coconut Water",
-    brand: "Vita Coco",
-    price: 3.99,
-    rating: 4.4,
-    image: "https://via.placeholder.com/300x200?text=Coconut+Water",
-    recommendationReason: "Hydration preference"
-  }
-]
-
-const mockCategories = [
-  { id: 1, name: "Organic Foods", icon: "🌱", productCount: 156 },
-  { id: 2, name: "Gluten-Free", icon: "🌾", productCount: 89 },
-  { id: 3, name: "Fitness & Health", icon: "💪", productCount: 234 },
-  { id: 4, name: "Dairy Alternatives", icon: "🥛", productCount: 67 }
-]
-
-// Simulate API call - replace with actual Supabase queries
+// Load products from Supabase
 const loadRecommendations = async () => {
   loading.value = true
   
-  // Simulate API delay
-  await new Promise(resolve => setTimeout(resolve, 1000))
-  
-  // In real implementation, this would be:
-  // const { data: featured } = await supabase.from('recommendations').select('*').eq('featured', true).single()
-  // const { data: products } = await supabase.from('recommendations').select('*').eq('user_id', currentUser.id)
-  
-  featuredProduct.value = mockFeaturedProduct
-  recommendedProducts.value = mockRecommendedProducts
-  suggestedCategories.value = mockCategories
+  try {
+    console.log('Attempting to fetch from Supabase...')
+    
+    // Test basic connection first
+    const { data: testData, error: testError } = await supabase
+      .from('food_items')
+      .select('count')
+      .limit(1)
+    
+    console.log('Test query result:', { testData, testError })
+    
+    if (testError) {
+      console.error('Supabase error:', testError)
+      console.log('Falling back to mock data...')
+      await loadMockData()
+      return
+    }
+
+    // Get all products from Supabase
+    const { data: products, error } = await supabase
+      .from('food_items')
+      .select('*')
+      .order('protein_grams', { ascending: false })
+    
+    console.log('Products query result:', { products, error })
+    
+    if (error) {
+      console.error('Error fetching products:', error)
+      await loadMockData() // Fallback to mock data
+      return
+    }
+
+    if (products && products.length > 0) {
+      console.log(`Successfully loaded ${products.length} products`)
+      
+      // Set featured product (highest protein)
+      featuredProduct.value = {
+        id: products[0].id,
+        name: products[0].name,
+        description: products[0].description,
+        calories: products[0].calories,
+        protein: products[0].protein_grams
+      }
+
+      // Set recommended products (excluding the featured one)
+      recommendedProducts.value = products.slice(1, 5).map(product => ({
+        id: product.id,
+        name: product.name,
+        description: product.description,
+        calories: product.calories,
+        protein: product.protein_grams,
+        fat: product.fat_grams,
+        carbs: product.carbs_grams,
+        serving: product.serving_size,
+        allergens: product.allergens || [],
+        recommendationReason: getRecommendationReason(product)
+      }))
+
+      // Create categories based on nutrition profiles
+      suggestedCategories.value = [
+        { id: 1, name: "High Protein", icon: "💪", productCount: products.filter(p => p.protein_grams > 15).length },
+        { id: 2, name: "Low Carb", icon: "🥬", productCount: products.filter(p => p.carbs_grams < 10).length },
+        { id: 3, name: "Dairy Free", icon: "🌱", productCount: products.filter(p => !p.allergens?.includes('milk')).length },
+        { id: 4, name: "Nut Free", icon: "🚫", productCount: products.filter(p => !p.allergens?.includes('nut')).length }
+      ]
+    } else {
+      console.log('No products found, using mock data')
+      await loadMockData()
+    }
+  } catch (error) {
+    console.error('Unexpected error loading recommendations:', error)
+    await loadMockData()
+  }
   
   loading.value = false
 }
 
-const formatPrice = (price) => {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD'
-  }).format(price)
+const getRecommendationReason = (product) => {
+  if (product.protein_grams > 20) return "High protein"
+  if (product.carbs_grams < 5) return "Low carb"
+  if (product.fat_grams > 30) return "Healthy fats"
+  if (product.calories < 100) return "Low calorie"
+  return "Nutritious choice"
+}
+
+// Fallback mock data (keep existing mock data as backup)
+const loadMockData = async () => {
+  console.log('Loading mock data...')
+  await new Promise(resolve => setTimeout(resolve, 100)) // Reduced from 500ms
+  
+  featuredProduct.value = {
+    id: 1,
+    name: "Grilled Chicken Breast",
+    description: "High protein, lean meat option",
+    calories: 165,
+    protein: 31,
+    image: "https://via.placeholder.com/400x300?text=Grilled+Chicken"
+  }
+
+  recommendedProducts.value = [
+    {
+      id: 2,
+      name: "Tofu",
+      description: "Plant-based protein",
+      calories: 76,
+      protein: 8,
+      fat: 4.8,
+      carbs: 1.9,
+      serving: "100g",
+      allergens: ["soy"],
+      image: "https://via.placeholder.com/300x200?text=Tofu",
+      recommendationReason: "Plant protein"
+    },
+    {
+      id: 3,
+      name: "Peanut Butter",
+      description: "Creamy peanut butter",
+      calories: 588,
+      protein: 25,
+      fat: 50,
+      carbs: 20,
+      serving: "100g",
+      allergens: ["peanut"],
+      image: "https://via.placeholder.com/300x200?text=Peanut+Butter",
+      recommendationReason: "High protein"
+    },
+    {
+      id: 4,
+      name: "Almond Milk",
+      description: "Unsweetened almond milk",
+      calories: 30,
+      protein: 1,
+      fat: 2.5,
+      carbs: 1,
+      serving: "240ml",
+      allergens: ["nut"],
+      image: "https://via.placeholder.com/300x200?text=Almond+Milk",
+      recommendationReason: "Low calorie"
+    }
+  ]
+
+  suggestedCategories.value = [
+    { id: 1, name: "High Protein", icon: "💪", productCount: 5 },
+    { id: 2, name: "Low Carb", icon: "🥬", productCount: 3 },
+    { id: 3, name: "Dairy Free", icon: "🌱", productCount: 7 },
+    { id: 4, name: "Nut Free", icon: "🚫", productCount: 6 }
+  ]
+  
+  console.log('Mock data loaded successfully')
+}
+
+const formatCalories = (calories) => {
+  return `${calories} cal`
+}
+
+const formatNutrition = (protein, fat, carbs) => {
+  return `P: ${protein}g | F: ${fat}g | C: ${carbs}g`
 }
 
 const viewProduct = (productId) => {
@@ -230,7 +316,7 @@ onMounted(() => {
 .featured-badge {
   position: absolute;
   top: 1rem;
-  left: 1rem;
+  right: 1rem;
   background: var(--color-accent);
   color: white;
   padding: 0.5rem 1rem;
@@ -238,12 +324,6 @@ onMounted(() => {
   font-size: 0.875rem;
   font-weight: 600;
   z-index: 1;
-}
-
-.featured-image {
-  width: 100%;
-  height: 200px;
-  object-fit: cover;
 }
 
 .featured-content {
@@ -269,13 +349,13 @@ onMounted(() => {
   margin-bottom: 1rem;
 }
 
-.price {
+.calories {
   font-size: 1.125rem;
   font-weight: 600;
   color: var(--color-accent);
 }
 
-.rating {
+.protein {
   font-size: 0.875rem;
   color: var(--color-text-light);
 }
@@ -316,12 +396,6 @@ onMounted(() => {
   box-shadow: var(--shadow-md);
 }
 
-.product-image {
-  width: 100%;
-  height: 150px;
-  object-fit: cover;
-}
-
 .product-content {
   padding: 1rem;
 }
@@ -333,7 +407,7 @@ onMounted(() => {
   color: var(--color-text);
 }
 
-.product-brand {
+.product-serving {
   font-size: 0.875rem;
   color: var(--color-text-light);
   margin-bottom: 0.5rem;
@@ -344,6 +418,33 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 0.5rem;
+}
+
+.product-calories {
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.product-nutrition {
+  font-size: 0.75rem;
+  color: var(--color-text-light);
+}
+
+.allergens {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.allergen-tag {
+  display: inline-block;
+  background: #fee2e2;
+  color: #dc2626;
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--radius);
+  font-size: 0.625rem;
+  font-weight: 500;
 }
 
 .product-price {
