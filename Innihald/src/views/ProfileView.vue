@@ -84,6 +84,45 @@
       </div>
     </div>
 
+    <!-- Diet Preferences -->
+    <div class="card">
+      <h2 class="card-title">🥗 Diet Preferences</h2>
+      <p class="card-description">Select your dietary preferences to get personalized recommendations.</p>
+      
+      <div class="diet-grid">
+        <label 
+          v-for="diet in dietPreferences" 
+          :key="diet.id"
+          class="diet-option"
+          :class="{ active: user.diet_preferences?.includes(diet.id) }"
+        >
+          <input 
+            type="checkbox" 
+            :value="diet.id"
+            v-model="user.diet_preferences"
+            @change="saveDietPreferences"
+            style="display: none"
+          >
+          <span class="diet-icon">{{ diet.icon }}</span>
+          <span class="diet-name">{{ diet.name }}</span>
+        </label>
+      </div>
+      
+      <div v-if="user.diet_preferences?.length > 0" class="active-diets">
+        <h4>Active preferences:</h4>
+        <div class="diet-tags">
+          <span 
+            v-for="dietId in user.diet_preferences" 
+            :key="dietId"
+            class="diet-tag"
+          >
+            {{ getDietName(dietId) }}
+            <button @click="removeDiet(dietId)" class="remove-tag">✕</button>
+          </span>
+        </div>
+      </div>
+    </div>
+
     <!-- Save Status -->
     <div v-if="saveStatus" class="save-status" :class="saveStatus.type">
       {{ saveStatus.message }}
@@ -104,7 +143,8 @@ const user = ref({
   email: '',
   location: '',
   avatar_url: '',
-  avoided_allergens: []
+  avoided_allergens: [],
+  diet_preferences: []
 })
 
 // Common allergens list (matching the ones used in search/recommended)
@@ -117,6 +157,18 @@ const commonAllergens = [
   { id: 'egg', name: 'Eggs', icon: '🥚' },
   { id: 'fish', name: 'Fish', icon: '🐟' },
   { id: 'shellfish', name: 'Shellfish', icon: '🦐' }
+]
+
+// Diet preferences
+const dietPreferences = [
+  { id: 'high_protein', name: 'High Protein', icon: '💪' },
+  { id: 'low_carb', name: 'Low Carb', icon: '🚫' },
+  { id: 'keto', name: 'Keto', icon: '🥑' },
+  { id: 'paleo', name: 'Paleo', icon: '🥩' },
+  { id: 'vegan', name: 'Vegan', icon: '🌱' },
+  { id: 'vegetarian', name: 'Vegetarian', icon: '🥬' },
+  { id: 'mediterranean', name: 'Mediterranean', icon: '🫒' },
+  { id: 'low_fat', name: 'Low Fat', icon: '🍃' }
 ]
 
 // Load user profile
@@ -146,7 +198,8 @@ const loadProfile = async () => {
           email: authUser.email,
           location: '',
           avatar_url: authUser.user_metadata?.avatar_url || '',
-          avoided_allergens: []
+          avoided_allergens: [],
+          diet_preferences: []
         }
       }
     } else {
@@ -157,7 +210,8 @@ const loadProfile = async () => {
         email: 'user@example.com',
         location: 'Reykjavík',
         avatar_url: '',
-        avoided_allergens: []
+        avoided_allergens: [],
+        diet_preferences: []
       }
     }
   } catch (error) {
@@ -216,6 +270,30 @@ const saveAllergenPreferences = async () => {
   }
 }
 
+// Save diet preferences
+const saveDietPreferences = async () => {
+  try {
+    if (user.value.id === 'mock-user') {
+      showSaveStatus('Diet preferences saved (mock)', 'success')
+      return
+    }
+
+    const { error } = await supabase
+      .from('user_profiles')
+      .upsert({
+        user_id: user.value.id,
+        diet_preferences: user.value.diet_preferences,
+        updated_at: new Date().toISOString()
+      })
+
+    if (error) throw error
+    showSaveStatus('Diet preferences saved!', 'success')
+  } catch (error) {
+    console.error('Error saving diet preferences:', error)
+    showSaveStatus('Error saving preferences', 'error')
+  }
+}
+
 // Handle profile picture upload
 const triggerFileUpload = () => {
   fileInput.value?.click()
@@ -250,9 +328,18 @@ const getAllergenName = (allergenId) => {
   return commonAllergens.find(a => a.id === allergenId)?.name || allergenId
 }
 
+const getDietName = (dietId) => {
+  return dietPreferences.find(d => d.id === dietId)?.name || dietId
+}
+
 const removeAllergen = (allergenId) => {
   user.value.avoided_allergens = user.value.avoided_allergens.filter(id => id !== allergenId)
   saveAllergenPreferences()
+}
+
+const removeDiet = (dietId) => {
+  user.value.diet_preferences = user.value.diet_preferences.filter(id => id !== dietId)
+  saveDietPreferences()
 }
 
 const showSaveStatus = (message, type) => {
@@ -481,6 +568,79 @@ onMounted(() => {
   background: rgba(255, 255, 255, 0.2);
 }
 
+/* Diet Preferences */
+.diet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.diet-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: var(--color-background-soft);
+}
+
+.diet-option:hover {
+  border-color: var(--color-accent);
+  background: var(--color-background-mute);
+}
+
+.diet-option.active {
+  border-color: #10b981;
+  background: #f0fdf4;
+  color: #10b981;
+}
+
+.diet-icon {
+  font-size: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.diet-name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* Active Diets */
+.active-diets {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.active-diets h4 {
+  margin-bottom: 0.5rem;
+  color: var(--color-text);
+  font-size: 0.9rem;
+}
+
+.diet-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.diet-tag {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #10b981;
+  color: white;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
 /* Save Status */
 .save-status {
   position: fixed;
@@ -518,6 +678,10 @@ onMounted(() => {
 /* Responsive */
 @media (max-width: 768px) {
   .allergen-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .diet-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
