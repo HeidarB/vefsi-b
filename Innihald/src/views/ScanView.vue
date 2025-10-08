@@ -27,7 +27,21 @@
        
       </div>
 
-      <p class="villa" v-if="villa">{{ villa }}</p>
+          <!-- Villa ef myndavél tekst ekki -->
+    <div v-if="villa" class="villa">
+      <p>{{ villa }}</p>
+      <div v-if="villa.includes('hafnað')" class="permission-help">
+        <h4>Hvernig á að veita myndavél heimild:</h4>
+        <ul>
+          <li><strong>Chrome/Edge:</strong> Smelltu á lás táknið (🔒) vinstra megin við URL → Camera → Allow</li>
+          <li><strong>Safari:</strong> Safari → Settings → Websites → Camera → Allow</li>
+          <li><strong>Firefox:</strong> Shield táknið → Camera permissions → Allow</li>
+        </ul>
+        <button @click="requestPermissionAgain" class="takki takki--prim">
+          Reyna aftur
+        </button>
+      </div>
+    </div>
     </div>
 
    
@@ -105,15 +119,46 @@ async function ensureWorker(langCode) {
 
 async function startaMyndavel() {
   villa.value = ''
+  
   try {
-      const constraints = {
-  audio: false,
-  video: {
-    facingMode: erAftari.value ? { ideal: 'environment' } : { ideal: 'user' },
-    width:  { ideal: 1920 },    
-    height: { ideal: 1080 }
-  }
-}
+    // Check if getUserMedia is supported
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      villa.value = 'Þessi vafri styður ekki myndavél aðgang.'
+      return
+    }
+
+    // Check if we're on HTTPS or localhost
+    const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+    if (!isSecure) {
+      villa.value = 'Myndavél krefst HTTPS eða localhost. Núverandi URL: ' + location.origin
+      return
+    }
+
+    // Try to enumerate devices first to check permissions
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices()
+      const videoInputs = devices.filter(d => d.kind === 'videoinput')
+      console.log('Fundnar myndavélar:', videoInputs.length)
+      
+      if (videoInputs.length === 0) {
+        villa.value = 'Engin myndavél fannst á tækinu.'
+        return
+      }
+    } catch (enumError) {
+      console.warn('Gat ekki talið tæki:', enumError)
+    }
+
+    const constraints = {
+      audio: false,
+      video: {
+        facingMode: erAftari.value ? { ideal: 'environment' } : { ideal: 'user' },
+        width: { ideal: 1920 },    
+        height: { ideal: 1080 }
+      }
+    }
+    
+    console.log('Reyni að ræsa myndavél með constraints:', constraints)
+    
     stoppaMyndavel()
     const stream = await navigator.mediaDevices.getUserMedia(constraints)
     straumur.value = stream
@@ -123,11 +168,56 @@ async function startaMyndavel() {
     const devices = await navigator.mediaDevices.enumerateDevices()
     const videoInputs = devices.filter(d => d.kind === 'videoinput')
     geturSkipt.value = videoInputs.length > 1
+    
+    console.log('Myndavél ræst með góðu móti!')
   } catch (e) {
     straumurVirkur.value = false
-    villa.value = 'Tókst ekki að ræsa myndavél. Athugaðu heimildir (HTTPS/localhost) og að myndavél sé tiltæk.'
-    console.error(e)
+    console.error('Villa við að ræsa myndavél:', e)
+    
+    // Better error messages based on error type
+    if (e.name === 'NotAllowedError') {
+      villa.value = 'Heimildir fyrir myndavél hafnað. Vinsamlegast veittu aðgang í vafra stillingum.'
+    } else if (e.name === 'NotFoundError') {
+      villa.value = 'Engin myndavél fannst á þessu tæki.'
+    } else if (e.name === 'NotSupportedError') {
+      villa.value = 'Myndavél er ekki studd í þessum vafra.'
+    } else if (e.name === 'NotReadableError') {
+      villa.value = 'Myndavél er í notkun hjá öðru forriti eða óaðgengileg.'
+    } else if (e.name === 'OverconstrainedError') {
+      villa.value = 'Myndavélstillingar eru of strangar. Reynir einfaldar stillingar...'
+      // Try with simpler constraints
+      trySimpleConstraints()
+    } else {
+      villa.value = 'Tókst ekki að ræsa myndavél: ' + (e.message || e.name || 'Óþekkt villa')
+    }
   }
+}
+
+async function trySimpleConstraints() {
+  try {
+    console.log('Reyni einfaldar myndavélstillingar...')
+    const simpleConstraints = {
+      audio: false,
+      video: true
+    }
+    
+    const stream = await navigator.mediaDevices.getUserMedia(simpleConstraints)
+    straumur.value = stream
+    videoEl.value.srcObject = stream
+    straumurVirkur.value = true
+    villa.value = ''
+    
+    console.log('Einfaldar stillingar virka!')
+  } catch (e) {
+    console.error('Jafnvel einfaldar stillingar virka ekki:', e)
+    villa.value = 'Gat ekki ræst myndavél með neinum stillingum.'
+  }
+}
+
+function requestPermissionAgain() {
+  villa.value = ''
+  console.log('Notandi reynir að veita heimildir aftur...')
+  startaMyndavel()
 }
 
 function stoppaMyndavel() {
@@ -223,7 +313,36 @@ onBeforeUnmount(async () => {
 .takki--auka { background: #f2f2f2; }
 
 .falinn { display: none; }
-.villa { color: #c0392b; }
+.villa { 
+  color: #c0392b; 
+  padding: 1rem;
+  background: #ffeaea;
+  border-radius: 8px;
+  margin: 1rem 0;
+}
+
+.permission-help {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: #f8f9fa;
+  border-radius: 6px;
+  color: #333;
+}
+
+.permission-help h4 {
+  margin-bottom: 0.5rem;
+  color: #333;
+}
+
+.permission-help ul {
+  margin: 0.5rem 0;
+  padding-left: 1.5rem;
+}
+
+.permission-help li {
+  margin: 0.25rem 0;
+  font-size: 0.9rem;
+}
 .framvinda {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 }
