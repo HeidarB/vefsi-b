@@ -22,5 +22,34 @@ export function getUserPreferences() {
 // Check if product has allergens user wants to avoid
 export function isProductSafe(product, userAllergens = []) {
   if (!product.allergens || !userAllergens.length) return true
-  return !product.allergens.some(allergen => userAllergens.includes(allergen))
+  
+  // Handle different allergen formats and variations
+  const productAllergens = Array.isArray(product.allergens) 
+    ? product.allergens.map(a => a.toLowerCase().trim())
+    : [product.allergens.toLowerCase().trim()]
+  
+  const userAvoidedAllergens = userAllergens.map(a => a.toLowerCase().trim())
+  
+  // Check for exact matches and common variations
+  return !productAllergens.some(productAllergen => {
+    return userAvoidedAllergens.some(avoidedAllergen => {
+      // Exact match
+      if (productAllergen === avoidedAllergen) return true
+      
+      // Handle common variations
+      const variations = {
+        'milk': ['dairy', 'lactose', 'milk'],
+        'peanut': ['peanuts', 'peanut'],
+        'nut': ['nuts', 'tree nuts', 'nut'],
+        'egg': ['eggs', 'egg'],
+        'gluten': ['wheat', 'gluten'],
+        'soy': ['soya', 'soy'],
+        'fish': ['fish'],
+        'shellfish': ['shellfish', 'crustacean', 'mollusc']
+      }
+      
+      const avoidedVariations = variations[avoidedAllergen] || [avoidedAllergen]
+      return avoidedVariations.includes(productAllergen)
+    })
+  })
 }

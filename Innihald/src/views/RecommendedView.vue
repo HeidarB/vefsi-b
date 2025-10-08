@@ -134,8 +134,9 @@ const loadRecommendations = async () => {
     
     // Filter out products with user's avoided allergens
     if (userAllergens.length > 0) {
-      // Use 'not' with 'cs' (contains) to exclude products that contain any of the avoided allergens
-      query = query.not('allergens', 'cs', `{${userAllergens.join(',')}}`)
+      // For Supabase, we need to handle the filtering on the client side
+      // because PostgreSQL array filtering with variations is complex
+      console.log('Will filter products on client side for allergens:', userAllergens)
     }
     
     const { data: products, error } = await query
@@ -149,19 +150,33 @@ const loadRecommendations = async () => {
     }
 
     if (products && products.length > 0) {
-      console.log(`Successfully loaded ${products.length} products (filtered for allergens)`)
+      console.log(`Successfully loaded ${products.length} products from database`)
+      console.log('Sample product allergens:', products.slice(0, 3).map(p => ({ name: p.name, allergens: p.allergens })))
+      
+      // Filter products on client side for allergens
+      let filteredProducts = products
+      if (userAllergens.length > 0) {
+        filteredProducts = products.filter(product => isProductSafe(product, userAllergens))
+        console.log(`Filtered to ${filteredProducts.length} products after removing allergens`)
+      }
+      
+      if (filteredProducts.length === 0) {
+        console.log('No safe products found, using mock data')
+        await loadMockData(userAllergens)
+        return
+      }
       
       // Set featured product (highest protein)
       featuredProduct.value = {
-        id: products[0].id,
-        name: products[0].name,
-        description: products[0].description,
-        calories: products[0].calories,
-        protein: products[0].protein_grams
+        id: filteredProducts[0].id,
+        name: filteredProducts[0].name,
+        description: filteredProducts[0].description,
+        calories: filteredProducts[0].calories,
+        protein: filteredProducts[0].protein_grams
       }
 
       // Set recommended products (excluding the featured one)
-      recommendedProducts.value = products.slice(1, 5).map(product => ({
+      recommendedProducts.value = filteredProducts.slice(1, 5).map(product => ({
         id: product.id,
         name: product.name,
         description: product.description,
@@ -176,10 +191,10 @@ const loadRecommendations = async () => {
 
       // Create categories based on nutrition profiles
       suggestedCategories.value = [
-        { id: 1, name: "High Protein", icon: "💪", productCount: products.filter(p => p.protein_grams > 15).length },
-        { id: 2, name: "Low Carb", icon: "🥬", productCount: products.filter(p => p.carbs_grams < 10).length },
-        { id: 3, name: "Dairy Free", icon: "🌱", productCount: products.filter(p => !p.allergens?.includes('milk')).length },
-        { id: 4, name: "Nut Free", icon: "🚫", productCount: products.filter(p => !p.allergens?.includes('nut')).length }
+        { id: 1, name: "High Protein", icon: "💪", productCount: filteredProducts.filter(p => p.protein_grams > 15).length },
+        { id: 2, name: "Low Carb", icon: "🥬", productCount: filteredProducts.filter(p => p.carbs_grams < 10).length },
+        { id: 3, name: "Dairy Free", icon: "🌱", productCount: filteredProducts.filter(p => isProductSafe(p, ['milk', 'dairy', 'lactose'])).length },
+        { id: 4, name: "Nut Free", icon: "🚫", productCount: filteredProducts.filter(p => isProductSafe(p, ['nut', 'nuts', 'peanut', 'peanuts'])).length }
       ]
     } else {
       console.log('No products found, using mock data')

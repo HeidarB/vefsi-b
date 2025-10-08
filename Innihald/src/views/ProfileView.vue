@@ -146,13 +146,13 @@ const user = ref({
   diet_preferences: []
 })
 
-// Common allergens list (matching the ones used in search/recommended)
+// Common allergens list (cleaned up - no duplicates)
 const commonAllergens = [
   { id: 'milk', name: 'Milk/Dairy', icon: '🥛' },
   { id: 'peanut', name: 'Peanuts', icon: '🥜' },
   { id: 'nut', name: 'Tree Nuts', icon: '🌰' },
   { id: 'soy', name: 'Soy', icon: '🌱' },
-  { id: 'gluten', name: 'Gluten', icon: '🌾' },
+  { id: 'gluten', name: 'Gluten/Wheat', icon: '🌾' },
   { id: 'egg', name: 'Eggs', icon: '🥚' },
   { id: 'fish', name: 'Fish', icon: '🐟' },
   { id: 'shellfish', name: 'Shellfish', icon: '🦐' }
