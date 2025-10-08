@@ -90,6 +90,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { supabase } from '@/lib/supabaseClient'
+import { getUserPreferences, isProductSafe } from '@/lib/userPreferences'
 
 const router = useRouter()
 const loading = ref(true)
@@ -105,23 +106,8 @@ const loadRecommendations = async () => {
     console.log('Attempting to fetch from Supabase...')
     
     // Get user's allergen preferences first
-    let userAllergens = []
-    try {
-      const { data: { user: authUser } } = await supabase.auth.getUser()
-      if (authUser) {
-        const { data: profile } = await supabase
-          .from('user_profiles')
-          .select('avoided_allergens')
-          .eq('user_id', authUser.id)
-          .single()
-        
-        if (profile && profile.avoided_allergens) {
-          userAllergens = profile.avoided_allergens
-        }
-      }
-    } catch (profileError) {
-      console.log('Could not load user profile, proceeding without allergen filtering')
-    }
+    const userPrefs = getUserPreferences()
+    const userAllergens = userPrefs.avoided_allergens
     
     console.log('User avoided allergens:', userAllergens)
     
@@ -286,7 +272,7 @@ const loadMockData = async (userAllergens = []) => {
   // Filter out products with user's avoided allergens
   if (userAllergens.length > 0) {
     mockProducts = mockProducts.filter(product => 
-      !product.allergens.some(allergen => userAllergens.includes(allergen))
+      isProductSafe(product, userAllergens)
     )
   }
 

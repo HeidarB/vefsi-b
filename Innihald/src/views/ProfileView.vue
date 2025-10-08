@@ -132,7 +132,6 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { supabase } from '@/lib/supabaseClient'
 
 const saveStatus = ref(null)
 const fileInput = ref(null)
@@ -174,38 +173,14 @@ const dietPreferences = [
 // Load user profile
 const loadProfile = async () => {
   try {
-    // For now, use mock data. In real app, get from Supabase auth
-    const { data: { user: authUser } } = await supabase.auth.getUser()
-    
-    if (authUser) {
-      // Try to load user profile from database
-      const { data: profile, error } = await supabase
-        .from('user_profiles')
-        .select('*')
-        .eq('user_id', authUser.id)
-        .single()
-      
-      if (profile && !error) {
-        user.value = {
-          ...profile,
-          email: authUser.email
-        }
-      } else {
-        // Create default profile
-        user.value = {
-          id: authUser.id,
-          name: authUser.user_metadata?.name || '',
-          email: authUser.email,
-          location: '',
-          avatar_url: authUser.user_metadata?.avatar_url || '',
-          avoided_allergens: [],
-          diet_preferences: []
-        }
-      }
+    // Just use localStorage - simple!
+    const savedProfile = localStorage.getItem('userProfile')
+    if (savedProfile) {
+      user.value = JSON.parse(savedProfile)
     } else {
-      // Mock data for development
+      // Default values
       user.value = {
-        id: 'mock-user',
+        id: 'user',
         name: 'Notandi',
         email: 'user@example.com',
         location: 'Reykjavík',
@@ -220,25 +195,10 @@ const loadProfile = async () => {
   }
 }
 
-// Save profile to database
+// Save profile to localStorage
 const saveProfile = async () => {
   try {
-    if (user.value.id === 'mock-user') {
-      showSaveStatus('Profile saved (mock)', 'success')
-      return
-    }
-
-    const { error } = await supabase
-      .from('user_profiles')
-      .upsert({
-        user_id: user.value.id,
-        name: user.value.name,
-        location: user.value.location,
-        avatar_url: user.value.avatar_url,
-        updated_at: new Date().toISOString()
-      })
-
-    if (error) throw error
+    localStorage.setItem('userProfile', JSON.stringify(user.value))
     showSaveStatus('Profile saved!', 'success')
   } catch (error) {
     console.error('Error saving profile:', error)
@@ -246,23 +206,10 @@ const saveProfile = async () => {
   }
 }
 
-// Save allergen preferences - this is the key function for filtering
+// Save allergen preferences
 const saveAllergenPreferences = async () => {
   try {
-    if (user.value.id === 'mock-user') {
-      showSaveStatus('Allergen preferences saved (mock)', 'success')
-      return
-    }
-
-    const { error } = await supabase
-      .from('user_profiles')
-      .upsert({
-        user_id: user.value.id,
-        avoided_allergens: user.value.avoided_allergens,
-        updated_at: new Date().toISOString()
-      })
-
-    if (error) throw error
+    localStorage.setItem('userProfile', JSON.stringify(user.value))
     showSaveStatus('Allergen preferences saved!', 'success')
   } catch (error) {
     console.error('Error saving allergen preferences:', error)
@@ -273,20 +220,7 @@ const saveAllergenPreferences = async () => {
 // Save diet preferences
 const saveDietPreferences = async () => {
   try {
-    if (user.value.id === 'mock-user') {
-      showSaveStatus('Diet preferences saved (mock)', 'success')
-      return
-    }
-
-    const { error } = await supabase
-      .from('user_profiles')
-      .upsert({
-        user_id: user.value.id,
-        diet_preferences: user.value.diet_preferences,
-        updated_at: new Date().toISOString()
-      })
-
-    if (error) throw error
+    localStorage.setItem('userProfile', JSON.stringify(user.value))
     showSaveStatus('Diet preferences saved!', 'success')
   } catch (error) {
     console.error('Error saving diet preferences:', error)
