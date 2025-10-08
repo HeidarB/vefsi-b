@@ -1,10 +1,9 @@
 # vefsi-b
-Vefsíðan okkar fyrir áfangan Vefforritun II
+Vefsíðan okkar fyrir áfangan Vefforritun II (VEFÞ3VÞ05DU)
 
-## MIKILVÆGT AÐ SKOÐA & LESA!!!
-https://github.com/vefforritunII/afangi/blob/main/Vinnuflaedi.md
+# Höfundar
+Bjarni, Þórður & Heiðar.
 
-# Verkefni 2
 # INTRO
 'Innihald' er farsímaforrit sem leyfir notendum að skanna innihaldslýsingar (eða leita eftir nafni) til að sjá hvort vara innihaldi algenga ofnæmis- og óþolsvalda (t.d. glúten, hnetur, laktósa, soja, egg) og fá grunnupplýsingar um vöruna. Appið sýnir skýrar viðvaranir, einfaldar merkingar („öruggt/varúð/forðast“), næringarupplýsingar og stutta samantekt um framleiðanda. Notendur geta stillt eigið „prófíl“ með ofnæmi/óþoli og fengið niðurstöður sniðnar að sér, með því fylgir líka meðmæli á vörum. Þeir geta líka merkt við vörur sem þeir fýla.
 
@@ -18,3 +17,28 @@ https://github.com/vefforritunII/afangi/blob/main/Vinnuflaedi.md
 
 
 <img width="831" height="611" alt="image" src="https://github.com/user-attachments/assets/635b7df9-e377-421f-bd97-dd2e05eb843c" />
+
+# Stafli
+- Frontend: Vue 3, Vue Router, Vite
+- Database: Supabase (PostgreSQL)
+- Libraries: Tesseract.js (OCR), Leaflet (Maps), Lucide Icons
+
+# API notkun
+- Supabase Client: Real-time data queries með RLS
+- Camera API: OCR scanning via navigator.mediaDevices
+- localStorage: User preferences persistence
+
+# Sérvirkni
+- Smart allergen filtering - Products með user allergens eru filtered út
+- OCR nutrition scanning - Camera → text recognition → product data
+- Real-time search - Live filtering á nutrition data
+- Diet preferences - High protein, keto, vegan, etc.
+- Mobile-first responsive design
+
+# Skjámyndir / mp4
+
+# Samantekt
+Fyrst og fremst væri það AI integration, láta lesa úr OCR og setja í Database. 
+Mætti fínpússa betur...
+
+Tölvubraut, Tækniskólinn 2025.
