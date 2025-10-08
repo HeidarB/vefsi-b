@@ -90,6 +90,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { supabase } from '@/lib/supabaseClient'
+import { getUserPreferences, isProductSafe } from '@/lib/userPreferences'
 
 const router = useRouter()
 const loading = ref(true)
@@ -104,6 +105,12 @@ const loadRecommendations = async () => {
   try {
     console.log('Attempting to fetch from Supabase...')
     
+    // Get user's allergen preferences first
+    const userPrefs = getUserPreferences()
+    const userAllergens = userPrefs.avoided_allergens
+    
+    console.log('User avoided allergens:', userAllergens)
+    
     // Test basic connection first
     const { data: testData, error: testError } = await supabase
       .from('food_items')
@@ -115,38 +122,61 @@ const loadRecommendations = async () => {
     if (testError) {
       console.error('Supabase error:', testError)
       console.log('Falling back to mock data...')
-      await loadMockData()
+      await loadMockData(userAllergens)
       return
     }
 
     // Get all products from Supabase
-    const { data: products, error } = await supabase
+    let query = supabase
       .from('food_items')
       .select('*')
       .order('protein_grams', { ascending: false })
+    
+    // Filter out products with user's avoided allergens
+    if (userAllergens.length > 0) {
+      // For Supabase, we need to handle the filtering on the client side
+      // because PostgreSQL array filtering with variations is complex
+      console.log('Will filter products on client side for allergens:', userAllergens)
+    }
+    
+    const { data: products, error } = await query
     
     console.log('Products query result:', { products, error })
     
     if (error) {
       console.error('Error fetching products:', error)
-      await loadMockData() // Fallback to mock data
+      await loadMockData(userAllergens) // Fallback to mock data
       return
     }
 
     if (products && products.length > 0) {
-      console.log(`Successfully loaded ${products.length} products`)
+      console.log(`Successfully loaded ${products.length} products from database`)
+      console.log('Sample product allergens:', products.slice(0, 3).map(p => ({ name: p.name, allergens: p.allergens })))
+      
+      // Filter products on client side for allergens
+      let filteredProducts = products
+      if (userAllergens.length > 0) {
+        filteredProducts = products.filter(product => isProductSafe(product, userAllergens))
+        console.log(`Filtered to ${filteredProducts.length} products after removing allergens`)
+      }
+      
+      if (filteredProducts.length === 0) {
+        console.log('No safe products found, using mock data')
+        await loadMockData(userAllergens)
+        return
+      }
       
       // Set featured product (highest protein)
       featuredProduct.value = {
-        id: products[0].id,
-        name: products[0].name,
-        description: products[0].description,
-        calories: products[0].calories,
-        protein: products[0].protein_grams
+        id: filteredProducts[0].id,
+        name: filteredProducts[0].name,
+        description: filteredProducts[0].description,
+        calories: filteredProducts[0].calories,
+        protein: filteredProducts[0].protein_grams
       }
 
       // Set recommended products (excluding the featured one)
-      recommendedProducts.value = products.slice(1, 5).map(product => ({
+      recommendedProducts.value = filteredProducts.slice(1, 5).map(product => ({
         id: product.id,
         name: product.name,
         description: product.description,
@@ -161,18 +191,18 @@ const loadRecommendations = async () => {
 
       // Create categories based on nutrition profiles
       suggestedCategories.value = [
-        { id: 1, name: "High Protein", icon: "💪", productCount: products.filter(p => p.protein_grams > 15).length },
-        { id: 2, name: "Low Carb", icon: "🥬", productCount: products.filter(p => p.carbs_grams < 10).length },
-        { id: 3, name: "Dairy Free", icon: "🌱", productCount: products.filter(p => !p.allergens?.includes('milk')).length },
-        { id: 4, name: "Nut Free", icon: "🚫", productCount: products.filter(p => !p.allergens?.includes('nut')).length }
+        { id: 1, name: "High Protein", icon: "💪", productCount: filteredProducts.filter(p => p.protein_grams > 15).length },
+        { id: 2, name: "Low Carb", icon: "🥬", productCount: filteredProducts.filter(p => p.carbs_grams < 10).length },
+        { id: 3, name: "Dairy Free", icon: "🌱", productCount: filteredProducts.filter(p => isProductSafe(p, ['milk', 'dairy', 'lactose'])).length },
+        { id: 4, name: "Nut Free", icon: "🚫", productCount: filteredProducts.filter(p => isProductSafe(p, ['nut', 'nuts', 'peanut', 'peanuts'])).length }
       ]
     } else {
       console.log('No products found, using mock data')
-      await loadMockData()
+      await loadMockData(userAllergens)
     }
   } catch (error) {
     console.error('Unexpected error loading recommendations:', error)
-    await loadMockData()
+    await loadMockData([])
   }
   
   loading.value = false
@@ -187,20 +217,23 @@ const getRecommendationReason = (product) => {
 }
 
 // Fallback mock data (keep existing mock data as backup)
-const loadMockData = async () => {
-  console.log('Loading mock data...')
+const loadMockData = async (userAllergens = []) => {
+  console.log('Loading mock data with allergen filtering:', userAllergens)
   await new Promise(resolve => setTimeout(resolve, 100)) // Reduced from 500ms
   
-  featuredProduct.value = {
-    id: 1,
-    name: "Grilled Chicken Breast",
-    description: "High protein, lean meat option",
-    calories: 165,
-    protein: 31,
-    image: "https://via.placeholder.com/400x300?text=Grilled+Chicken"
-  }
-
-  recommendedProducts.value = [
+  let mockProducts = [
+    {
+      id: 1,
+      name: "Grilled Chicken Breast",
+      description: "High protein, lean meat option",
+      calories: 165,
+      protein: 31,
+      fat: 3.6,
+      carbs: 0,
+      serving: "100g",
+      allergens: [],
+      recommendationReason: "High protein"
+    },
     {
       id: 2,
       name: "Tofu",
@@ -211,7 +244,6 @@ const loadMockData = async () => {
       carbs: 1.9,
       serving: "100g",
       allergens: ["soy"],
-      image: "https://via.placeholder.com/300x200?text=Tofu",
       recommendationReason: "Plant protein"
     },
     {
@@ -224,7 +256,6 @@ const loadMockData = async () => {
       carbs: 20,
       serving: "100g",
       allergens: ["peanut"],
-      image: "https://via.placeholder.com/300x200?text=Peanut+Butter",
       recommendationReason: "High protein"
     },
     {
@@ -237,19 +268,57 @@ const loadMockData = async () => {
       carbs: 1,
       serving: "240ml",
       allergens: ["nut"],
-      image: "https://via.placeholder.com/300x200?text=Almond+Milk",
       recommendationReason: "Low calorie"
+    },
+    {
+      id: 5,
+      name: "Greek Yogurt",
+      description: "High protein yogurt",
+      calories: 100,
+      protein: 10,
+      fat: 0.4,
+      carbs: 6,
+      serving: "100g",
+      allergens: ["milk"],
+      recommendationReason: "High protein"
     }
   ]
 
+  // Filter out products with user's avoided allergens
+  if (userAllergens.length > 0) {
+    mockProducts = mockProducts.filter(product => 
+      isProductSafe(product, userAllergens)
+    )
+  }
+
+  if (mockProducts.length === 0) {
+    console.log('No products left after allergen filtering, showing safe alternatives')
+    mockProducts = [{
+      id: 6,
+      name: "Plain Rice",
+      description: "Simple, allergen-free carbohydrate",
+      calories: 130,
+      protein: 2.7,
+      fat: 0.3,
+      carbs: 28,
+      serving: "100g",
+      allergens: [],
+      recommendationReason: "Allergen-free"
+    }]
+  }
+  
+  featuredProduct.value = mockProducts[0] || null
+
+  recommendedProducts.value = mockProducts.slice(1, 5)
+
   suggestedCategories.value = [
-    { id: 1, name: "High Protein", icon: "💪", productCount: 5 },
-    { id: 2, name: "Low Carb", icon: "🥬", productCount: 3 },
-    { id: 3, name: "Dairy Free", icon: "🌱", productCount: 7 },
-    { id: 4, name: "Nut Free", icon: "🚫", productCount: 6 }
+    { id: 1, name: "High Protein", icon: "💪", productCount: mockProducts.filter(p => p.protein > 15).length },
+    { id: 2, name: "Low Carb", icon: "🥬", productCount: mockProducts.filter(p => p.carbs < 10).length },
+    { id: 3, name: "Dairy Free", icon: "🌱", productCount: mockProducts.filter(p => !p.allergens?.includes('milk')).length },
+    { id: 4, name: "Nut Free", icon: "🚫", productCount: mockProducts.filter(p => !p.allergens?.includes('nut') && !p.allergens?.includes('peanut')).length }
   ]
   
-  console.log('Mock data loaded successfully')
+  console.log(`Mock data loaded successfully with ${mockProducts.length} allergen-safe products`)
 }
 
 const formatCalories = (calories) => {
