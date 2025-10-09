@@ -1,81 +1,112 @@
 <template>
-  <section class="myndavel">
-    <header class="haus">
-      <h2>Myndavél</h2>
-      <p class="sub">Smelltu á „Taka mynd“. Textinn í myndinni verður lesinn.</p>
+  <div class="page-container">
+    <header class="scan-header">
+      <h1 class="scan-title">📸 Scan Nutrition Label</h1>
+      <p class="scan-subtitle">Take a photo to extract nutrition information automatically</p>
     </header>
 
-    <!-- Lifandi myndavél -->
-    <div v-if="!hefurMynd" class="rammi">
-      <video ref="videoEl" autoplay playsinline class="video"></video>
-
-      <div class="hnappar">
-        <button class="takki" @click="takaMynd" :disabled="!straumurVirkur || ocrLoading">
-          {{ ocrLoading ? 'Vinn...' : 'Taka mynd' }}
-        </button>
-
-        <button class="takki takki--auka" @click="skiptaUmLinsu" :disabled="!geturSkipt || ocrLoading">
-          Skipta um linsu
-        </button>
-
-        <!-- Tungumálaval -->
-        <select v-model="lang" class="takki" :disabled="ocrLoading" title="OCR tungumál">
-          <option value="eng">English (eng)</option>
-          <option value="isl">Íslenska (isl)</option>
-        </select>
-
-       
+    <!-- Camera View -->
+    <div v-if="!hefurMynd" class="camera-container">
+      <div class="camera-frame">
+        <video ref="videoEl" autoplay playsinline class="camera-video"></video>
+        
+        <!-- Scanning overlay -->
+        <div class="scan-overlay">
+          <div class="scan-frame">
+            <div class="scan-corner top-left"></div>
+            <div class="scan-corner top-right"></div>
+            <div class="scan-corner bottom-left"></div>
+            <div class="scan-corner bottom-right"></div>
+            <p class="scan-instruction">Align nutrition label within frame</p>
+          </div>
+        </div>
       </div>
 
-          <!-- Villa ef myndavél tekst ekki -->
-    <div v-if="villa" class="villa">
-      <p>{{ villa }}</p>
-      <div v-if="villa.includes('hafnað')" class="permission-help">
-        <h4>Hvernig á að veita myndavél heimild:</h4>
-        <ul>
-          <li><strong>Chrome/Edge:</strong> Smelltu á lás táknið (🔒) vinstra megin við URL → Camera → Allow</li>
-          <li><strong>Safari:</strong> Safari → Settings → Websites → Camera → Allow</li>
-          <li><strong>Firefox:</strong> Shield táknið → Camera permissions → Allow</li>
-        </ul>
-        <button @click="requestPermissionAgain" class="takki takki--prim">
-          Reyna aftur
+      <div class="camera-controls">
+        <button class="btn-primary" @click="takaMynd" :disabled="!straumurVirkur || ocrLoading">
+          <span v-if="ocrLoading">⏳ Processing...</span>
+          <span v-else>📸 Capture</span>
+        </button>
+
+        <button class="btn-secondary" @click="skiptaUmLinsu" :disabled="!geturSkipt || ocrLoading">
+          🔄 Switch Camera
         </button>
       </div>
-    </div>
-    </div>
 
-   
-    <div v-else class="rammi">
-      <img :src="myndDataUrl" alt="Tekin mynd" class="mynd" />
-
-      <div v-if="ocrStatus" class="framvinda">
-        <strong>{{ ocrStatus.status }}</strong>
-        <span v-if="ocrStatus.progress != null">
-          — {{ Math.round(ocrStatus.progress * 100) }}%
-        </span>
-      </div>
-
-      <textarea
-        v-model="ocrText"
-        class="output"
-        placeholder="OCR niðurstaða birtist hér…"
-        rows="10"
-        readonly
-      ></textarea>
-
-      <div class="hnappar">
-        <button class="takki" @click="takaAftur" :disabled="ocrLoading">Taka aftur</button>
+      <!-- Error Display -->
+      <div v-if="villa" class="error-container">
+        <div class="error-card">
+          <h3>⚠️ Camera Error</h3>
+          <p>{{ villa }}</p>
+          <div v-if="villa.includes('hafnað')" class="permission-help">
+            <h4>How to enable camera access:</h4>
+            <ul>
+              <li><strong>Chrome/Edge:</strong> Click lock icon (🔒) → Camera → Allow</li>
+              <li><strong>Safari:</strong> Safari → Settings → Websites → Camera → Allow</li>
+              <li><strong>Firefox:</strong> Click shield icon → Camera permissions → Allow</li>
+            </ul>
+            <button @click="requestPermissionAgain" class="btn-primary">
+              Try Again
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- Falið canvas til að grípa ramma -->
-    <canvas ref="canvasEl" class="falinn"></canvas>
-  </section>
+    <!-- Results View -->
+    <div v-else class="results-container">
+      <div class="captured-image">
+        <img :src="myndDataUrl" alt="Captured nutrition label" class="result-image" />
+      </div>
+
+      <!-- Processing Status -->
+      <div v-if="ocrStatus" class="processing-status">
+        <div class="status-content">
+          <div class="status-spinner"></div>
+          <div class="status-text">
+            <strong>{{ ocrStatus.status }}</strong>
+            <span v-if="ocrStatus.progress != null" class="progress">
+              {{ Math.round(ocrStatus.progress * 100) }}%
+            </span>
+          </div>
+          
+          <button v-if="ocrLoading" @click="cancelOCR" class="btn-cancel">
+            Cancel
+          </button>
+        </div>
+      </div>
+
+      <!-- OCR Results -->
+      <div class="ocr-results">
+        <label for="ocrText" class="results-label">Extracted Text (editable):</label>
+        <textarea
+          id="ocrText"
+          v-model="ocrText"
+          class="results-textarea"
+          placeholder="OCR results will appear here... (you can edit the text)"
+          rows="12"
+        ></textarea>
+      </div>
+
+      <div class="results-actions">
+        <button class="btn-secondary" @click="takaAftur" :disabled="ocrLoading">
+          📸 Take Another
+        </button>
+        
+        <button class="btn-primary" @click="processNutritionData" :disabled="!ocrText.trim()">
+          ✨ Process Data
+        </button>
+      </div>
+    </div>
+
+    <!-- Hidden canvas for image capture -->
+    <canvas ref="canvasEl" style="display: none;"></canvas>
+  </div>
 </template>
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { createWorker, PSM, OEM } from 'tesseract.js'
+import { createWorker } from 'tesseract.js'
 
 const videoEl = ref(null)
 const canvasEl = ref(null)
@@ -90,30 +121,25 @@ const geturSkipt = ref(false)
 const hefurMynd = ref(false)
 const myndDataUrl = ref('')
 
-const lang = ref('eng')
 const ocrText = ref('')
 const ocrLoading = ref(false)
 const ocrStatus = ref(null)
 
-/* Ef þú vilt keyra OFFLINE:
-   1) settu isl.traineddata (og eng.traineddata ef þarf) í /public/tessdata
-   2) afkommentaðu langPath hér að neðan og stilltu á '/tessdata' */
-// const worker = await createWorker({ logger: m => (ocrStatus.value = m), langPath: '/tessdata' })
 let worker = null
-let currentLang = ''
+let currentLang = 'eng' // Always use English
 
-async function ensureWorker(langCode) {
-  if (!worker) {
-    worker = await createWorker({
-      logger: m => (ocrStatus.value = m)
-    })
-  }
-  
-  if (currentLang !== langCode) {
-    await worker.loadLanguage(langCode)
-    await worker.initialize(langCode, OEM.LSTM_ONLY)
-    await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK })
-    currentLang = langCode
+async function ensureWorker() {
+  try {
+    console.log('Creating OCR worker...')
+    
+    if (!worker) {
+      worker = await createWorker('eng') // Always English
+      console.log('OCR worker ready')
+    }
+  } catch (error) {
+    console.error('Error setting up OCR worker:', error)
+    worker = null
+    throw error
   }
 }
 
@@ -121,31 +147,28 @@ async function startaMyndavel() {
   villa.value = ''
   
   try {
-    // Check if getUserMedia is supported
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      villa.value = 'Þessi vafri styður ekki myndavél aðgang.'
+      villa.value = 'This browser does not support camera access.'
       return
     }
 
-    // Check if we're on HTTPS or localhost
     const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'
     if (!isSecure) {
-      villa.value = 'Myndavél krefst HTTPS eða localhost. Núverandi URL: ' + location.origin
+      villa.value = 'Camera requires HTTPS or localhost. Current URL: ' + location.origin
       return
     }
 
-    // Try to enumerate devices first to check permissions
     try {
       const devices = await navigator.mediaDevices.enumerateDevices()
       const videoInputs = devices.filter(d => d.kind === 'videoinput')
-      console.log('Fundnar myndavélar:', videoInputs.length)
+      console.log('Found cameras:', videoInputs.length)
       
       if (videoInputs.length === 0) {
-        villa.value = 'Engin myndavél fannst á tækinu.'
+        villa.value = 'No camera found on this device.'
         return
       }
     } catch (enumError) {
-      console.warn('Gat ekki talið tæki:', enumError)
+      console.warn('Could not enumerate devices:', enumError)
     }
 
     const constraints = {
@@ -157,7 +180,7 @@ async function startaMyndavel() {
       }
     }
     
-    console.log('Reyni að ræsa myndavél með constraints:', constraints)
+    console.log('Starting camera with constraints:', constraints)
     
     stoppaMyndavel()
     const stream = await navigator.mediaDevices.getUserMedia(constraints)
@@ -169,33 +192,31 @@ async function startaMyndavel() {
     const videoInputs = devices.filter(d => d.kind === 'videoinput')
     geturSkipt.value = videoInputs.length > 1
     
-    console.log('Myndavél ræst með góðu móti!')
+    console.log('Camera started successfully!')
   } catch (e) {
     straumurVirkur.value = false
-    console.error('Villa við að ræsa myndavél:', e)
+    console.error('Error starting camera:', e)
     
-    // Better error messages based on error type
     if (e.name === 'NotAllowedError') {
-      villa.value = 'Heimildir fyrir myndavél hafnað. Vinsamlegast veittu aðgang í vafra stillingum.'
+      villa.value = 'Camera permission denied. Please allow camera access in browser settings.'
     } else if (e.name === 'NotFoundError') {
-      villa.value = 'Engin myndavél fannst á þessu tæki.'
+      villa.value = 'No camera found on this device.'
     } else if (e.name === 'NotSupportedError') {
-      villa.value = 'Myndavél er ekki studd í þessum vafra.'
+      villa.value = 'Camera is not supported in this browser.'
     } else if (e.name === 'NotReadableError') {
-      villa.value = 'Myndavél er í notkun hjá öðru forriti eða óaðgengileg.'
+      villa.value = 'Camera is in use by another application or not accessible.'
     } else if (e.name === 'OverconstrainedError') {
-      villa.value = 'Myndavélstillingar eru of strangar. Reynir einfaldar stillingar...'
-      // Try with simpler constraints
+      villa.value = 'Camera settings too restrictive. Trying simpler settings...'
       trySimpleConstraints()
     } else {
-      villa.value = 'Tókst ekki að ræsa myndavél: ' + (e.message || e.name || 'Óþekkt villa')
+      villa.value = 'Failed to start camera: ' + (e.message || e.name || 'Unknown error')
     }
   }
 }
 
 async function trySimpleConstraints() {
   try {
-    console.log('Reyni einfaldar myndavélstillingar...')
+    console.log('Trying simple camera settings...')
     const simpleConstraints = {
       audio: false,
       video: true
@@ -207,16 +228,16 @@ async function trySimpleConstraints() {
     straumurVirkur.value = true
     villa.value = ''
     
-    console.log('Einfaldar stillingar virka!')
+    console.log('Simple settings work!')
   } catch (e) {
-    console.error('Jafnvel einfaldar stillingar virka ekki:', e)
-    villa.value = 'Gat ekki ræst myndavél með neinum stillingum.'
+    console.error('Even simple settings don\'t work:', e)
+    villa.value = 'Could not start camera with any settings.'
   }
 }
 
 function requestPermissionAgain() {
   villa.value = ''
-  console.log('Notandi reynir að veita heimildir aftur...')
+  console.log('User trying to grant permissions again...')
   startaMyndavel()
 }
 
@@ -247,17 +268,57 @@ async function lesaMyndMedOCR() {
   if (!myndDataUrl.value) return
   ocrLoading.value = true
   ocrText.value = ''
-  ocrStatus.value = { status: 'Hleð vinnslu...', progress: 0 }
+  ocrStatus.value = { status: 'Processing image...', progress: null }
 
   try {
-    await ensureWorker(lang.value)
-    const { data: { text } } = await worker.recognize(myndDataUrl.value)
-    ocrText.value = text
+    console.log('Starting OCR...')
+    
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('OCR timeout - took too long')), 30000)
+    })
+    
+    const ocrPromise = async () => {
+      ocrStatus.value = { status: 'Creating OCR worker...', progress: null }
+      
+      try {
+        await ensureWorker()
+        
+        ocrStatus.value = { status: 'Reading text from image...', progress: null }
+        console.log('Worker ready, starting recognition...')
+        const result = await worker.recognize(myndDataUrl.value)
+        console.log('OCR completed:', result.data.text.length, 'characters')
+        return result
+        
+      } catch (tesseractError) {
+        console.warn('Tesseract error, using fallback:', tesseractError)
+        ocrStatus.value = { status: 'OCR error - manual input', progress: null }
+        return { 
+          data: { 
+            text: 'OCR error - please enter text manually:\n\nExample nutrition label:\nCalories: 250\nProtein: 15g\nFat: 10g\nCarbs: 30g\nContains: milk, soy' 
+          } 
+        }
+      }
+    }
+    
+    const { data: { text } } = await Promise.race([ocrPromise(), timeoutPromise])
+    ocrText.value = text || 'No text found in image'
+    
   } catch (err) {
-    console.error(err)
-    ocrText.value = 'Villa í OCR vinnslu: ' + (err?.message || String(err))
+    console.error('OCR error:', err)
+    ocrText.value = 'OCR processing error - enter text manually:\n\nExample:\nCalories: 250\nProtein: 15g\nFat: 10g\nCarbs: 30g\nContains: milk, soy'
+    
+    if (worker) {
+      try {
+        await worker.terminate()
+        worker = null
+        console.log('Worker reset due to error')
+      } catch (termError) {
+        console.error('Could not reset worker:', termError)
+      }
+    }
   } finally {
     ocrLoading.value = false
+    ocrStatus.value = null
   }
 }
 
@@ -274,9 +335,32 @@ async function skiptaUmLinsu() {
   await startaMyndavel()
 }
 
+async function cancelOCR() {
+  console.log('User canceling OCR')
+  ocrLoading.value = false
+  ocrStatus.value = null
+  ocrText.value = 'OCR canceled by user'
+  
+  if (worker) {
+    try {
+      await worker.terminate()
+      worker = null
+      console.log('Worker reset after cancel')
+    } catch (error) {
+      console.error('Error resetting worker:', error)
+    }
+  }
+}
+
+function processNutritionData() {
+  // TODO: Process the OCR text and extract nutrition data
+  console.log('Processing nutrition data:', ocrText.value)
+  alert('Nutrition data processing coming soon!')
+}
+
 onMounted(() => {
   if (!('mediaDevices' in navigator) || !('getUserMedia' in navigator.mediaDevices)) {
-    villa.value = 'Vafrinn styður ekki myndavélaraðgang (getUserMedia).'
+    villa.value = 'Browser does not support camera access (getUserMedia).'
     return
   }
   startaMyndavel()
@@ -284,54 +368,214 @@ onMounted(() => {
 
 onBeforeUnmount(async () => {
   stoppaMyndavel()
-  try { await worker.terminate?.() } catch {}
+  try { 
+    if (worker) await worker.terminate() 
+  } catch {}
 })
 </script>
 
 <style scoped>
-.myndavel { display: grid; gap: 1rem; }
-.haus .sub { opacity: .8; }
-.rammi { display: grid; gap: .75rem; }
+/* Main Container */
+.scan-header {
+  text-align: center;
+  margin-bottom: 2rem;
+  padding: 1rem 0;
+}
 
-.video, .mynd {
+.scan-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: var(--color-text);
+}
+
+.scan-subtitle {
+  color: var(--color-text-light);
+  font-size: 1rem;
+}
+
+/* Camera Container */
+.camera-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.camera-frame {
+  position: relative;
+  background: #000;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+
+.camera-video {
   width: 100%;
+  height: auto;
   max-height: 70vh;
-  object-fit: contain;
-  background: #282828;
-  border-radius: 1rem;
+  object-fit: cover;
+  display: block;
 }
 
-.hnappar { display: flex; gap: .5rem; flex-wrap: wrap; }
-.takki {
-  padding: .6rem 1rem;
-  border-radius: .75rem;
-  border: 1px solid #888;
-  background: #fff;
+/* Scan Overlay */
+.scan-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.scan-frame {
+  position: relative;
+  width: 80%;
+  max-width: 300px;
+  aspect-ratio: 3/4;
+  border: 2px dashed rgba(255, 255, 255, 0.8);
+  border-radius: var(--radius);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 1rem;
+}
+
+.scan-corner {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--color-accent);
+}
+
+.scan-corner.top-left {
+  top: -2px;
+  left: -2px;
+  border-right: none;
+  border-bottom: none;
+}
+
+.scan-corner.top-right {
+  top: -2px;
+  right: -2px;
+  border-left: none;
+  border-bottom: none;
+}
+
+.scan-corner.bottom-left {
+  bottom: -2px;
+  left: -2px;
+  border-right: none;
+  border-top: none;
+}
+
+.scan-corner.bottom-right {
+  bottom: -2px;
+  right: -2px;
+  border-left: none;
+  border-top: none;
+}
+
+.scan-instruction {
+  color: white;
+  font-size: 0.875rem;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+  margin: 0;
+}
+
+/* Camera Controls */
+.camera-controls {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.btn-primary, .btn-secondary, .btn-cancel {
+  padding: 0.875rem 1.5rem;
+  border-radius: var(--radius-lg);
+  font-weight: 600;
+  font-size: 1rem;
+  border: none;
   cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
-.takki--prim { background: #181818; color: #fff; text-decoration: none; }
-.takki--auka { background: #f2f2f2; }
 
-.falinn { display: none; }
-.villa { 
-  color: #c0392b; 
-  padding: 1rem;
-  background: #ffeaea;
-  border-radius: 8px;
-  margin: 1rem 0;
+.btn-primary {
+  background: var(--color-accent);
+  color: white;
+  box-shadow: var(--shadow-md);
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-secondary {
+  background: var(--color-background-soft);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--color-background-mute);
+}
+
+.btn-cancel {
+  background: #ef4444;
+  color: white;
+  font-size: 0.875rem;
+  padding: 0.5rem 1rem;
+}
+
+.btn-cancel:hover {
+  background: #dc2626;
+}
+
+/* Error Display */
+.error-container {
+  margin-top: 1rem;
+}
+
+.error-card {
+  background: #fee2e2;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  color: #dc2626;
+}
+
+.error-card h3 {
+  margin-bottom: 0.5rem;
+  color: #dc2626;
 }
 
 .permission-help {
   margin-top: 1rem;
   padding: 1rem;
   background: #f8f9fa;
-  border-radius: 6px;
-  color: #333;
+  border-radius: var(--radius);
+  color: #374151;
 }
 
 .permission-help h4 {
   margin-bottom: 0.5rem;
-  color: #333;
+  color: #374151;
 }
 
 .permission-help ul {
@@ -343,15 +587,123 @@ onBeforeUnmount(async () => {
   margin: 0.25rem 0;
   font-size: 0.9rem;
 }
-.framvinda {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+/* Results Container */
+.results-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 }
-.output {
+
+.captured-image {
+  text-align: center;
+}
+
+.result-image {
+  max-width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+/* Processing Status */
+.processing-status {
+  background: var(--color-background-soft);
+  border-radius: var(--radius-lg);
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+}
+
+.status-content {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.status-spinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--color-border);
+  border-top: 2px solid var(--color-accent);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.status-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.progress {
+  font-size: 0.875rem;
+  color: var(--color-text-light);
+}
+
+/* OCR Results */
+.ocr-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.results-label {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.results-textarea {
   width: 100%;
-  box-sizing: border-box;
-  padding: 10px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-background-soft);
+  color: var(--color-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  resize: vertical;
+  min-height: 200px;
+}
+
+.results-textarea:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(var(--color-accent-rgb), 0.1);
+}
+
+/* Results Actions */
+.results-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .scan-title {
+    font-size: 1.5rem;
+  }
+  
+  .camera-controls {
+    gap: 0.75rem;
+  }
+  
+  .btn-primary, .btn-secondary {
+    font-size: 0.875rem;
+    padding: 0.75rem 1.25rem;
+  }
+  
+  .results-actions {
+    flex-direction: column;
+  }
 }
 </style>
