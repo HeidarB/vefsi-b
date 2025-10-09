@@ -48,11 +48,10 @@ Bjarni, Þórður & Heiðar.
 </details>
 
 
-
-
 # Framhald? 
-Fyrst og fremst væri það AI integration. T.d. GPT-4 Vision API getur lesið nutrition labels MIKLU betur en Tesseract. (Kostar)
-Bæta við barcode scanning - miklu betri accuracy
-Mætti fínpússa betur...
-
+- Fyrst og fremst væri það AI integration. T.d. GPT-4 Vision API getur lesið nutrition labels MIKLU betur en Tesseract. (Kostar)
+- Bæta við barcode scanning? - miklu betri accuracy.
+- Bæta við vörum við scan sem er ekki núþegar í Database.
+- Laga Map og hafa það tengt við vörur
+  
 Tölvubraut, Tækniskólinn 2025.
