@@ -37,8 +37,9 @@ Bjarni, Þórður & Heiðar.
 
 # Skjámyndir / mp4
 
-# Samantekt
-Fyrst og fremst væri það AI integration, láta lesa úr OCR og setja í Database. 
+# Framhald? 
+Fyrst og fremst væri það AI integration. T.d. GPT-4 Vision API getur lesið nutrition labels MIKLU betur en Tesseract. (Kostar)
+Bæta við barcode scanning - miklu betri accuracy
 Mætti fínpússa betur...
 
 Tölvubraut, Tækniskólinn 2025.
