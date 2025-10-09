@@ -17,7 +17,6 @@
             <div class="scan-corner top-right"></div>
             <div class="scan-corner bottom-left"></div>
             <div class="scan-corner bottom-right"></div>
-            <p class="scan-instruction">Align nutrition label within frame</p>
           </div>
         </div>
       </div>
@@ -432,60 +431,49 @@ onBeforeUnmount(async () => {
 
 .scan-frame {
   position: relative;
-  width: 80%;
-  max-width: 300px;
-  aspect-ratio: 3/4;
-  border: 2px dashed rgba(255, 255, 255, 0.8);
+  width: 90%;
+  max-width: 400px;
+  aspect-ratio: 4/3;
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: var(--radius);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  padding-bottom: 1rem;
 }
 
 .scan-corner {
   position: absolute;
   width: 20px;
   height: 20px;
-  border: 3px solid var(--color-accent);
+  border: 2px solid rgba(255, 255, 255, 0.8);
 }
 
 .scan-corner.top-left {
-  top: -2px;
-  left: -2px;
+  top: -1px;
+  left: -1px;
   border-right: none;
   border-bottom: none;
 }
 
 .scan-corner.top-right {
-  top: -2px;
-  right: -2px;
+  top: -1px;
+  right: -1px;
   border-left: none;
   border-bottom: none;
 }
 
 .scan-corner.bottom-left {
-  bottom: -2px;
-  left: -2px;
+  bottom: -1px;
+  left: -1px;
   border-right: none;
   border-top: none;
 }
 
 .scan-corner.bottom-right {
-  bottom: -2px;
-  right: -2px;
+  bottom: -1px;
+  right: -1px;
   border-left: none;
   border-top: none;
-}
-
-.scan-instruction {
-  color: white;
-  font-size: 0.875rem;
-  text-align: center;
-  background: rgba(0, 0, 0, 0.7);
-  padding: 0.5rem 1rem;
-  border-radius: var(--radius);
-  margin: 0;
 }
 
 /* Camera Controls */
