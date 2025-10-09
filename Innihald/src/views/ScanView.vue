@@ -53,14 +53,18 @@
         <span v-if="ocrStatus.progress != null">
           — {{ Math.round(ocrStatus.progress * 100) }}%
         </span>
+        
+        <!-- Cancel OCR if it's taking too long -->
+        <button v-if="ocrLoading" @click="cancelOCR" class="takki takki--auka" style="margin-left: 1rem; font-size: 0.8rem;">
+          Hætta við
+        </button>
       </div>
 
       <textarea
         v-model="ocrText"
         class="output"
-        placeholder="OCR niðurstaða birtist hér…"
+        placeholder="OCR niðurstaða birtist hér… (þú getur edit-að textann)"
         rows="10"
-        readonly
       ></textarea>
 
       <div class="hnappar">
@@ -103,17 +107,31 @@ let worker = null
 let currentLang = ''
 
 async function ensureWorker(langCode) {
-  if (!worker) {
-    worker = await createWorker({
-      logger: m => (ocrStatus.value = m)
-    })
-  }
-  
-  if (currentLang !== langCode) {
-    await worker.loadLanguage(langCode)
-    await worker.initialize(langCode, OEM.LSTM_ONLY)
-    await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK })
-    currentLang = langCode
+  try {
+    console.log('ensureWorker kallað með tungumáli:', langCode)
+    
+    if (!worker || currentLang !== langCode) {
+      // Terminate old worker if exists
+      if (worker) {
+        try {
+          await worker.terminate()
+        } catch (e) {
+          console.warn('Gat ekki terminated gamla worker:', e)
+        }
+      }
+      
+      console.log('Býr til nýjan worker...')
+      // Create worker with proper initialization
+      worker = await createWorker(langCode)
+      currentLang = langCode
+      console.log('Worker búinn til og initialized fyrir:', langCode)
+    }
+  } catch (error) {
+    console.error('Villa við að setja upp worker:', error)
+    // Reset worker if setup fails
+    worker = null
+    currentLang = ''
+    throw error
   }
 }
 
@@ -247,17 +265,61 @@ async function lesaMyndMedOCR() {
   if (!myndDataUrl.value) return
   ocrLoading.value = true
   ocrText.value = ''
-  ocrStatus.value = { status: 'Hleð vinnslu...', progress: 0 }
+  ocrStatus.value = { status: 'Hleð vinnslu...', progress: null }
 
   try {
-    await ensureWorker(lang.value)
-    const { data: { text } } = await worker.recognize(myndDataUrl.value)
-    ocrText.value = text
+    console.log('Byrja OCR með tungumáli:', lang.value)
+    
+    // Add timeout to prevent hanging
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('OCR timeout - tók of langan tíma')), 30000)
+    })
+    
+    const ocrPromise = async () => {
+      ocrStatus.value = { status: 'Býr til OCR worker...', progress: null }
+      
+      try {
+        await ensureWorker(lang.value)
+        
+        ocrStatus.value = { status: 'Les texta úr mynd...', progress: null }
+        console.log('Worker tilbúinn, byrja recognize...')
+        const result = await worker.recognize(myndDataUrl.value)
+        console.log('OCR lokið:', result.data.text.length, 'stafir')
+        return result
+        
+      } catch (tesseractError) {
+        console.warn('Tesseract villa, nota backup OCR:', tesseractError)
+        // Fallback to manual input
+        ocrStatus.value = { status: 'OCR villa - handvirk innsláttur', progress: null }
+        return { 
+          data: { 
+            text: 'OCR villa - vinsamlegast sláðu inn texta handvirkt í kassann að neðan.\n\nDæmi nutrition label:\nCalories: 250\nProtein: 15g\nFat: 10g\nCarbs: 30g\nContains: milk, soy' 
+          } 
+        }
+      }
+    }
+    
+    const { data: { text } } = await Promise.race([ocrPromise(), timeoutPromise])
+    ocrText.value = text || 'Enginn texti fannst í myndinni'
+    
   } catch (err) {
-    console.error(err)
-    ocrText.value = 'Villa í OCR vinnslu: ' + (err?.message || String(err))
+    console.error('OCR villa:', err)
+    ocrText.value = 'Villa í OCR vinnslu - sláðu inn texta handvirkt:\n\nDæmi:\nCalories: 250\nProtein: 15g\nFat: 10g\nCarbs: 30g\nContains: milk, soy'
+    
+    // Reset worker if it's hanging
+    if (worker) {
+      try {
+        await worker.terminate()
+        worker = null
+        currentLang = ''
+        console.log('Worker reset vegna villu')
+      } catch (termError) {
+        console.error('Gat ekki reset worker:', termError)
+      }
+    }
   } finally {
     ocrLoading.value = false
+    ocrStatus.value = null
   }
 }
 
@@ -272,6 +334,25 @@ function takaAftur() {
 async function skiptaUmLinsu() {
   erAftari.value = !erAftari.value
   await startaMyndavel()
+}
+
+async function cancelOCR() {
+  console.log('Notandi hættir við OCR')
+  ocrLoading.value = false
+  ocrStatus.value = null
+  ocrText.value = 'OCR hætt við af notanda'
+  
+  // Reset worker
+  if (worker) {
+    try {
+      await worker.terminate()
+      worker = null
+      currentLang = ''
+      console.log('Worker reset eftir cancel')
+    } catch (error) {
+      console.error('Villa við að reset worker:', error)
+    }
+  }
 }
 
 onMounted(() => {
