@@ -36,6 +36,17 @@ Bjarni, Þórður & Heiðar.
 - Mobile-first responsive design
 
 # Skjámyndir / mp4
+<img width="830" height="940" alt="image" src="https://github.com/user-attachments/assets/887dbd04-51e7-4534-a296-9ad14fcf9e3e" />
+
+<img width="756" height="941" alt="image" src="https://github.com/user-attachments/assets/a3abe426-2675-4cb7-a9cf-adae2eaa2bf9" />
+
+<img width="756" height="938" alt="image" src="https://github.com/user-attachments/assets/20a84d96-a900-4492-9469-01eab3749bc9" />
+
+<img width="752" height="937" alt="image" src="https://github.com/user-attachments/assets/d78ead37-07e2-4cb7-9cb4-7911d6771b04" />
+
+<img width="755" height="938" alt="image" src="https://github.com/user-attachments/assets/66f86223-b171-4e49-b4ef-f85d7df8b5b2" />
+
+
 
 # Framhald? 
 Fyrst og fremst væri það AI integration. T.d. GPT-4 Vision API getur lesið nutrition labels MIKLU betur en Tesseract. (Kostar)
