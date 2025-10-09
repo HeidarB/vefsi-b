@@ -35,16 +35,18 @@ Bjarni, Þórður & Heiðar.
 - Diet preferences - High protein, keto, vegan, etc.
 - Mobile-first responsive design
 
-# Skjámyndir / mp4
-<img width="830" height="940" alt="image" src="https://github.com/user-attachments/assets/887dbd04-51e7-4534-a296-9ad14fcf9e3e" />
+## Skjámyndir
 
-<img width="756" height="941" alt="image" src="https://github.com/user-attachments/assets/a3abe426-2675-4cb7-a9cf-adae2eaa2bf9" />
+<details>
+  <summary>Klikkaðu til að sjá skjámyndir (5)</summary>
 
-<img width="756" height="938" alt="image" src="https://github.com/user-attachments/assets/20a84d96-a900-4492-9469-01eab3749bc9" />
+| | |
+|---|---|
+| <a href="https://github.com/user-attachments/assets/887dbd04-51e7-4534-a296-9ad14fcf9e3e"><img src="https://github.com/user-attachments/assets/887dbd04-51e7-4534-a296-9ad14fcf9e3e" width="360" alt="Screen 1" /></a> | <a href="https://github.com/user-attachments/assets/a3abe426-2675-4cb7-a9cf-adae2eaa2bf9"><img src="https://github.com/user-attachments/assets/a3abe426-2675-4cb7-a9cf-adae2eaa2bf9" width="360" alt="Screen 2" /></a> |
+| <a href="https://github.com/user-attachments/assets/20a84d96-a900-4492-9469-01eab3749bc9"><img src="https://github.com/user-attachments/assets/20a84d96-a900-4492-9469-01eab3749bc9" width="360" alt="Screen 3" /></a> | <a href="https://github.com/user-attachments/assets/d78ead37-07e2-4cb7-9cb4-7911d6771b04"><img src="https://github.com/user-attachments/assets/d78ead37-07e2-4cb7-9cb4-7911d6771b04" width="360" alt="Screen 4" /></a> |
+| <a href="https://github.com/user-attachments/assets/66f86223-b171-4e49-b4ef-f85d7df8b5b2"><img src="https://github.com/user-attachments/assets/66f86223-b171-4e49-b4ef-f85d7df8b5b2" width="360" alt="Screen 5" /></a> |  |
+</details>
 
-<img width="752" height="937" alt="image" src="https://github.com/user-attachments/assets/d78ead37-07e2-4cb7-9cb4-7911d6771b04" />
-
-<img width="755" height="938" alt="image" src="https://github.com/user-attachments/assets/66f86223-b171-4e49-b4ef-f85d7df8b5b2" />
 
 
 
